@@ -54,8 +54,8 @@ dev = [
 ferret = "ferret.cli:app"
 
 [project.urls]
-Homepage = "https://github.com/ferret-ml/ferret"
-Issues = "https://github.com/ferret-ml/ferret/issues"
+Homepage = "https://github.com/KNambiarDJsc/Ferret"
+Issues = "https://github.com/KNambiarDJsc/Ferret/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ferret"]

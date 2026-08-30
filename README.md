@@ -1,5 +1,9 @@
 # Ferret
 
+[![tests](https://github.com/KNambiarDJsc/Ferret/actions/workflows/tests.yml/badge.svg)](https://github.com/KNambiarDJsc/Ferret/actions/workflows/tests.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
+
 **Find what broke before your model wastes compute.**
 
 Your loss went down. But did your model actually learn?

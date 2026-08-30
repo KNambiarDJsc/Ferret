@@ -7,8 +7,8 @@ real engineering failure easier to catch and harder to miss," not "does this add
 ## Setup
 
 ```bash
-git clone https://github.com/ferret-ml/ferret
-cd ferret
+git clone https://github.com/KNambiarDJsc/Ferret
+cd Ferret
 pip install -e ".[dev]"
 pytest -q
 ```
