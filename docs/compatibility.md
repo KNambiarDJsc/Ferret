@@ -11,6 +11,7 @@ a version range wider than what CI has actually exercised.
 | Python | `>=3.11,<3.13` | 3.11.4 |
 | torch | `>=2.3,<3.0` | 2.3.1+cpu |
 | safetensors | `>=0.4,<1.0` | 0.4.3 |
+| numpy | `>=1.24,<3.0` | 1.26.1 |
 | typer | `>=0.12,<1.0` | 0.27.1 |
 | pydantic | `>=2.7,<3.0` | 2.13.4 |
 | rich | `>=13,<15` | (installed via typer, unpinned exact version) |

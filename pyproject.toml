@@ -25,6 +25,11 @@ classifiers = [
 dependencies = [
     "torch>=2.3,<3.0",
     "safetensors>=0.4,<1.0",
+    # safetensors.torch.save_file() imports numpy internally (safetensors/torch.py's
+    # _to_ndarray); not declared upstream, so it must be declared here or a clean install
+    # fails at first save (including `ferret reproduce` on any fixture that writes a
+    # safetensors file, e.g. fixtures/missing_shard, fixtures/malformed_manifest).
+    "numpy>=1.24,<3.0",
     "typer>=0.12,<1.0",
     "pydantic>=2.7,<3.0",
     "rich>=13,<15",

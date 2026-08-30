@@ -105,8 +105,23 @@ a working, tested 2.3.1, `pyproject.toml` declares `>=2.3` — see docs/compatib
     (quote it: `provider: "off"`) and, since the mistake is so natural, also added a pydantic
     validator that coerces a YAML `False` back to `"off"` so the confusing "expected
     'off'|'local'|'remote', got False" error can't surface to a user who wrote it unquoted.
+14. **The test suite (and any real `ferret reproduce` run that writes a safetensors file)
+    depended on an undeclared dependency, invisible until CI ran on a clean machine.**
+    `safetensors.torch.save_file()` imports `numpy` internally
+    (`safetensors/torch.py`'s `_to_ndarray`) but `safetensors` doesn't declare `numpy` as its
+    own dependency, and Ferret's `pyproject.toml` didn't either. Numpy happened to already be
+    installed in the development environment (as a stray global package, unrelated to this
+    project), so every local test run passed silently. The first GitHub Actions run on a clean
+    Ubuntu runner failed nine tests with `ModuleNotFoundError: No module named 'numpy'` —
+    including `test_manifest_generates_json`, which is exactly the kind of thing a real user
+    hits running `ferret reproduce fixtures/missing_shard` (which calls `save_file` to build
+    its fixture) on a machine that never happened to have numpy installed for an unrelated
+    reason. This is the textbook argument for actually running CI on a clean environment
+    rather than trusting "it passed locally": a dependency that's silently present by
+    accident is invisible until it isn't. Fixed by declaring `numpy>=1.24,<3.0` as a core
+    dependency.
 
-All thirteen were found by actually running the CLI/fixtures end-to-end during implementation,
+All fourteen were found by actually running the CLI/fixtures end-to-end during implementation,
 not by code review alone — which is itself the argument for `ferret smoke`/`ferret monitor`
 existing: mechanical bugs like these are exactly the class of thing that's easy to write, easy
 to miss in review, and immediately obvious once you run real steps and check real invariants.
