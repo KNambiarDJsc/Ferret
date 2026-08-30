@@ -8,6 +8,29 @@
 - **`.github/workflows/compatibility.yml`** — runs weekly (and on manual dispatch) against the
   matrix in [docs/compatibility.md](compatibility.md). Separate from `tests.yml` so a matrix
   failure signals "tighten/loosen the declared version ranges," not "block every PR."
+- **`.github/workflows/release.yml`** — publishes to PyPI on a version tag push. See below.
+
+## Releasing to PyPI
+
+`release.yml` triggers on a `v*.*.*` tag push (or manual dispatch with a `publish` checkbox
+for a dry run). It: checks the tag matches `pyproject.toml`'s version, builds the sdist and
+wheel, runs `twine check`, installs the built wheel standalone into a fresh venv and smoke
+tests it with `ferret demo`, uploads to PyPI via
+[Trusted Publishing](https://docs.pypi.org/trusted-publishers/) (OIDC — no API token stored in
+this repo), then attaches the build artifacts to an auto-generated GitHub release.
+
+**One-time setup before the first release** (a maintainer needs to do this on PyPI's and
+GitHub's side — not something a workflow run can do for itself):
+
+1. On PyPI, add a trusted publisher for `ferret-verify` (or use the
+   [pending-publisher flow](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
+   to create the project on first publish) pointing at `KNambiarDJsc/Ferret`, workflow
+   `release.yml`, environment `pypi`.
+2. In this repo's Settings → Environments, create an environment named `pypi` — optionally
+   with required reviewers, which turns every publish into a manual-approval gate.
+
+To cut a release: bump `version` in `pyproject.toml`, update `CHANGELOG.md`, merge to `main`,
+then `git tag v0.1.0 && git push origin v0.1.0`.
 
 ## Using Ferret in *your* training repository's CI
 
