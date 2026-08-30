@@ -8,10 +8,19 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.11", "3.12"]
+    defaults:
+      run:
+        # Windows runners ship Git Bash; forcing bash here (instead of the default pwsh on
+        # Windows / sh on Linux) keeps every step's syntax identical across both platforms --
+        # several real, Windows-specific bugs were found in this project by actually running
+        # things on Windows (see docs/development-log.md), so this matrix exists on purpose.
+        shell: bash
     steps:
       - uses: actions/checkout@v4
 
@@ -38,7 +47,7 @@ jobs:
       - name: Upload coverage
         uses: actions/upload-artifact@v4
         with:
-          name: coverage-${{ matrix.python-version }}
+          name: coverage-${{ matrix.os }}-${{ matrix.python-version }}
           path: coverage.xml
 
       - name: Build package
@@ -49,6 +58,11 @@ jobs:
       - name: Verify wheel installs standalone
         run: |
           python -m venv /tmp/ferret-wheel-test
-          /tmp/ferret-wheel-test/bin/pip install --no-deps dist/*.whl
-          /tmp/ferret-wheel-test/bin/pip install torch safetensors typer pydantic rich PyYAML
-          /tmp/ferret-wheel-test/bin/ferret --help
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            VENV_PY=/tmp/ferret-wheel-test/Scripts/python
+          else
+            VENV_PY=/tmp/ferret-wheel-test/bin/python
+          fi
+          "$VENV_PY" -m pip install --no-deps dist/*.whl
+          "$VENV_PY" -m pip install torch safetensors numpy typer pydantic rich PyYAML
+          "$VENV_PY" -m ferret.cli --help

@@ -14,7 +14,7 @@ a version range wider than what CI has actually exercised.
 | numpy | `>=1.24,<3.0` | 1.26.1 |
 | typer | `>=0.12,<1.0` | 0.27.1 |
 | pydantic | `>=2.7,<3.0` | 2.13.4 |
-| rich | `>=13,<15` | (installed via typer, unpinned exact version) |
+| rich | `>=13,<16` | 15.0.0 (verified: `ferret demo` renders correctly) |
 | PyYAML | `>=6,<7` | 6.0.3 |
 | pytest (dev) | `>=8,<9` | 8.4.2 |
 | hypothesis (dev) | `>=6,<7` | 6.167.0 |
