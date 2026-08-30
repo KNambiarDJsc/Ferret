@@ -121,7 +121,60 @@ a working, tested 2.3.1, `pyproject.toml` declares `>=2.3` — see docs/compatib
     accident is invisible until it isn't. Fixed by declaring `numpy>=1.24,<3.0` as a core
     dependency.
 
-All fourteen were found by actually running the CLI/fixtures end-to-end during implementation,
-not by code review alone — which is itself the argument for `ferret smoke`/`ferret monitor`
-existing: mechanical bugs like these are exactly the class of thing that's easy to write, easy
+## Round 2: verifying the transformers/peft/trl integrations against the real libraries
+
+Everything above was verified with real `torch`/`safetensors` but duck-typed fakes for
+`transformers`/`peft`/`trl` (those packages were never installed in the original build
+environment). Installing them for real (in an isolated venv, after the global environment got
+corrupted by an interrupted background install and had to be cleaned up separately) surfaced
+four more real bugs on the very first attempt to run `examples/transformers_peft.py`:
+
+15. **`render_batches_from_messages` called `apply_chat_template` one message at a time**,
+    which broke immediately against a real, alternation-enforcing chat template
+    (`hf-internal-testing/tiny-random-LlamaForCausalLM`'s Llama-style template): a
+    single-element `[assistant_message]` list starts with role `assistant`, which the
+    template's Jinja code rejects with `"Conversation roles must alternate
+    user/assistant/user/..."`. Every message after the first would have failed this way.
+    Fixed by rendering the *full* conversation once, plus every growing prefix of it, and
+    attributing each message's tokens by diffing prefix lengths — this preserves full
+    conversational context on every `apply_chat_template` call, satisfying templates that
+    validate structure across the whole list. Verified correct (including multi-turn) against
+    the real template: exactly and only the assistant turns end up unmasked.
+16. **`apply_chat_template(tokenize=True)`'s return type differs across transformers
+    versions**: older releases return a bare `list[int]`; transformers 5.16 (installed fresh)
+    returns a dict-like `BatchEncoding` with an `input_ids` key. The code assumed the former
+    unconditionally and stored the whole `BatchEncoding` object as `Batch.input_ids`, which
+    later crashed with `TypeError: argument 'ids': 'tokenizers.Encoding' object cannot be
+    interpreted as an integer` the first time anything tried to decode it. Fixed with a small
+    helper that detects and unwraps a dict-like result rather than assuming one shape.
+17. **The real tokenizer was loaded but never actually used.** `ferret check`'s `_load_batches`
+    call happened *before* `_load_tokenizer_and_model`, so `dataset.format: messages` batches
+    were always built with the offline hash-based approximation, even when `tokenizer.path`
+    pointed at a real, successfully-loaded tokenizer with a real chat template. This silently
+    defeated the entire point of `check_zero_supervision`/`check_input_label_shape` for
+    messages-format datasets: they'd check the *fake* tokenization, never the real one a model
+    would actually see. Fixed by reordering `check` (and `inspect-batch`, which had the same
+    gap) to load the tokenizer first and pass it into `_load_batches`, which now calls
+    `render_batches_from_messages` when a real tokenizer is available.
+18. **`examples/trl_sft.py` crashed immediately** with `ValueError: Your setup doesn't support
+    bf16/gpu. You need to assign use_cpu if you want to train the model on CPU.` —
+    `transformers.TrainingArguments` (which `trl.SFTConfig` extends) defaults to assuming a
+    GPU is available. Fixed by passing `use_cpu=True` explicitly. Once fixed, the example ran
+    end to end: a real `SFTTrainer` run, observed transparently by `ferret.monitor()` with zero
+    TRL-specific code, produced a correct `report.json` (10 real optimizer steps, no sentinels
+    triggered) — validating the architecture's central claim that runtime monitoring needs no
+    per-framework integration since it hooks the optimizer, not the trainer.
+
+A fifth, smaller robustness gap surfaced along the way (not from the HF libraries
+themselves, but from a broken transitive dependency encountered while getting them
+installed): `EnvironmentSnapshot._optional_version()` only caught `ImportError` when probing
+for an optional package's version. A present-but-broken install (one of its own dependencies
+failing an internal version check, raising something other than `ImportError`) would have
+crashed *every* `Report`/`RunManifest` construction, not just the version probe. Fixed by
+catching broadly there — purely informational metadata should never be able to take down
+something load-bearing.
+
+All nineteen were found by actually running the CLI/fixtures/examples end-to-end during
+implementation, not by code review alone — which is itself the argument for `ferret
+smoke`/`ferret monitor` existing: mechanical bugs like these are exactly the class of thing that's easy to write, easy
 to miss in review, and immediately obvious once you run real steps and check real invariants.

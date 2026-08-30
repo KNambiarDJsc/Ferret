@@ -133,7 +133,17 @@ def _resolve_config(path: str) -> FerretConfig:
     )
 
 
-def _load_batches(config: FerretConfig) -> list[Batch]:
+def _load_batches(config: FerretConfig, tokenizer: object | None = None) -> list[Batch]:
+    """Loads sampled examples as framework-agnostic `Batch`es.
+
+    For `dataset.format: messages`, a real `tokenizer` (loaded by `_load_tokenizer_and_model`)
+    is used to render the actual chat template via
+    `ferret.integrations.transformers.render_batches_from_messages` -- this matters: without
+    it, supervision-mask checks would run against an approximated, hash-based fake
+    tokenization instead of what the model will actually see. Falls back to that
+    approximation only when no real tokenizer is available, so `check`/`inspect-batch` still
+    work fully offline with no `transformers` install.
+    """
     if not config.dataset.path:
         return []
     path = Path(config.dataset.path)
@@ -144,8 +154,11 @@ def _load_batches(config: FerretConfig) -> list[Batch]:
             invalid_value=str(path),
         )
     ignored_id = config.training.ignored_label_id
+    rows = list(load_jsonl(path, max_samples=config.dataset.max_samples))
+
     batches: list[Batch] = []
-    for i, row in enumerate(load_jsonl(path, max_samples=config.dataset.max_samples)):
+    message_rows: list[dict] = []
+    for i, row in enumerate(rows):
         if "input_ids" in row:
             batches.append(
                 Batch(
@@ -156,8 +169,20 @@ def _load_batches(config: FerretConfig) -> list[Batch]:
                 )
             )
         elif config.dataset.format == "messages" and "messages" in row:
-            # Without a tokenizer we can't render a real chat template; approximate with a
-            # deterministic whitespace tokenizer so `check`/`inspect-batch` still work offline.
+            message_rows.append(row)
+
+    if message_rows and tokenizer is not None:
+        from ferret.integrations.transformers import render_batches_from_messages
+
+        batches.extend(
+            render_batches_from_messages(
+                tokenizer, message_rows, config.training.max_seq_length, ignored_id
+            )
+        )
+    elif message_rows:
+        # No tokenizer available -- approximate with a deterministic whitespace tokenizer so
+        # `check`/`inspect-batch` still work fully offline. See docstring above.
+        for i, row in enumerate(message_rows):
             text = " ".join(m.get("content", "") for m in row["messages"])
             tokens = [hash(w) % 30000 for w in text.split()]
             labels = [
@@ -294,8 +319,10 @@ def check(
     """
     try:
         config = _resolve_config(path)
-        batches = _load_batches(config)
+        # Tokenizer must load before batches: dataset.format "messages" batches are rendered
+        # with the real chat template when a tokenizer is available (see _load_batches).
         tokenizer, model, load_findings = _load_tokenizer_and_model(config, offline=offline)
+        batches = _load_batches(config, tokenizer=tokenizer)
         ctx = CheckContext(config=config, batches=batches, tokenizer=tokenizer, model=model)
         results = run_all_checks(ctx)
         if load_findings:
@@ -323,11 +350,19 @@ def inspect_batch(
     path: str = typer.Argument(...),
     format: str = FormatOption,
     output: str | None = OutputOption,
+    offline: bool = OfflineOption,
 ) -> None:
-    """Print sampled examples with a valid/ignored label mask visualization."""
+    """Print sampled examples with a valid/ignored label mask visualization.
+
+    Uses the real tokenizer's chat template (see `ferret check`'s docstring) when
+    `tokenizer.path` is configured and available -- otherwise falls back to an offline
+    approximation, which is a fine way to sanity-check dataset structure but won't show the
+    exact tokens/mask boundaries a real model would see.
+    """
     try:
         config = _resolve_config(path)
-        batches = _load_batches(config)
+        tokenizer, _model, _load_findings = _load_tokenizer_and_model(config, offline=offline)
+        batches = _load_batches(config, tokenizer=tokenizer)
     except ConfigurationError as e:
         _fail_config_error(e)
         return

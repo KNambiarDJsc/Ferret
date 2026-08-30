@@ -19,6 +19,10 @@ a version range wider than what CI has actually exercised.
 | pytest (dev) | `>=8,<9` | 8.4.2 |
 | hypothesis (dev) | `>=6,<7` | 6.167.0 |
 | ruff (dev) | `>=0.6,<1.0` | 0.16.5 |
+| transformers (extra) | `>=4.45,<6.0` | 5.16.1 |
+| peft (extra) | `>=0.13,<2.0` | 0.20.0 |
+| datasets (extra) | `>=2.20,<5.0` | 4.8.5 |
+| trl (extra) | `>=0.9,<1.0` | 0.29.1 |
 
 **Note on torch:** the original project brief asked for `>=2.4`. This environment had 2.3.1
 installed, every runtime-monitoring mechanism (`torch.optim.register_optimizer_step_pre_hook`
@@ -28,13 +32,20 @@ verified rather than asserting an unverified floor. If your CI runs against 2.4+
 an issue (or a passing CI run) confirming compatibility so this can be tightened back up with
 evidence.
 
-Optional extras (`transformers`, `peft`, `datasets`, `trl`) were not installed in this
-environment; the code paths that depend on them (`integrations/transformers.py`, etc.) are
-written to raise a clear `UnsupportedOperationError` when the package is missing rather than
-import-erroring at module load, but have not been exercised end-to-end against real installs
-of those packages in this session. Core functionality (dataset/tokenizer/supervision checks
-with the built-in JSONL loader, learning probes, runtime monitoring, artifact/safetensors
-verification, differential testing) requires none of them and is fully tested.
+Optional extras (`transformers`, `peft`, `datasets`, `trl`) are guarded: the code paths that
+depend on them (`integrations/transformers.py`, etc.) raise a clear `UnsupportedOperationError`
+when the package is missing rather than import-erroring at module load. Core functionality
+(dataset/tokenizer/supervision checks with the built-in JSONL loader, learning probes, runtime
+monitoring, artifact/safetensors verification, differential testing) requires none of them and
+is fully tested without them.
+
+The extras themselves have been verified end-to-end against real installs (transformers
+5.16.1, peft 0.20.0, datasets 4.8.5, trl 0.29.1, in a clean isolated venv):
+`examples/transformers_peft.py` (real LoRA-adapted `sshleifer/tiny-gpt2`, adapter-attachment
+and trainable-parameter checks, a real learning smoke test) and `examples/trl_sft.py` (a real
+`SFTTrainer` run observed transparently by `ferret.monitor()`) both run to completion and
+produce correct findings. Four real bugs were found and fixed this way — see
+docs/development-log.md's "Round 2" section.
 
 ## CPU-only
 

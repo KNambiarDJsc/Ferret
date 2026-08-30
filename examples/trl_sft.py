@@ -44,6 +44,7 @@ def main() -> None:
             max_steps=10,
             per_device_train_batch_size=2,
             report_to=[],
+            use_cpu=True,  # transformers' TrainingArguments otherwise assumes bf16+GPU
         ),
         train_dataset=dataset,
         processing_class=tokenizer,

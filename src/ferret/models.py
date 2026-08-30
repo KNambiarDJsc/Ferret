@@ -158,6 +158,12 @@ def _optional_version(module_name: str) -> str | None:
         return getattr(mod, "__version__", "unknown")
     except ImportError:
         return None
+    except Exception:  # noqa: BLE001
+        # A present-but-broken/misconfigured optional package (e.g. one of its own
+        # dependencies fails a version check at import time) must not be able to crash
+        # every Report/RunManifest construction just from probing its version -- this is
+        # purely informational (EnvironmentSnapshot), never load-bearing for a check's result.
+        return None
 
 
 class ModelManifest(BaseModel):
