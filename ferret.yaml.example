@@ -1,0 +1,45 @@
+# Ferret configuration. Copy to ferret.yaml and edit for your project.
+# Every field has a default (see src/ferret/config.py) — only set what you need.
+
+project: example-sft
+entrypoint: train.py
+
+model:
+  path: ./model
+  task: causal-lm
+
+tokenizer:
+  path: ./model
+  chat_template: auto
+
+dataset:
+  # A .jsonl file. Each line is either:
+  #   {"input_ids": [...], "labels": [...], "attention_mask": [...]}
+  # or, with format: messages:
+  #   {"messages": [{"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}]}
+  path: ./data/train.jsonl
+  format: messages
+  text_field: messages
+  max_samples: 64
+
+training:
+  max_seq_length: 2048
+  ignored_label_id: -100
+  expected_trainable_patterns:
+    - lora
+  expected_frozen_patterns: []
+
+checks:
+  sample_count: 32
+  smoke_steps: 20
+  block_on: [critical, error]
+  capture_raw_examples: false
+
+privacy:
+  allow_network: false
+  redact_paths: true
+  capture_raw_examples: false
+
+explain:
+  # NOTE: must be quoted -- unquoted `off`/`on`/`yes`/`no` parse as YAML booleans, not strings.
+  provider: "off"

@@ -1,0 +1,127 @@
+{
+  "$defs": {
+    "Evidence": {
+      "description": "A pointer to supporting evidence for a finding.\n\n`ref` is a local path (relative to the run's output directory) or an inline\nkey into `Report.evidence`. Ferret never embeds raw dataset content in a\nfinding unless `privacy.capture_raw_examples` is explicitly enabled.",
+      "properties": {
+        "kind": {
+          "description": "e.g. 'sample', 'tensor_stat', 'file', 'trace'",
+          "title": "Kind",
+          "type": "string"
+        },
+        "ref": {
+          "title": "Ref",
+          "type": "string"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
+        },
+        "redacted": {
+          "default": false,
+          "title": "Redacted",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "ref"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "code": {
+      "title": "Code",
+      "type": "string"
+    },
+    "severity": {
+      "enum": [
+        "critical",
+        "error",
+        "warning",
+        "info"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "passed",
+        "failed",
+        "warned",
+        "skipped",
+        "unsupported",
+        "errored"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "component": {
+      "title": "Component",
+      "type": "string"
+    },
+    "message": {
+      "title": "Message",
+      "type": "string"
+    },
+    "observations": {
+      "additionalProperties": true,
+      "title": "Observations",
+      "type": "object"
+    },
+    "expected": {
+      "additionalProperties": true,
+      "title": "Expected",
+      "type": "object"
+    },
+    "actual": {
+      "additionalProperties": true,
+      "title": "Actual",
+      "type": "object"
+    },
+    "evidence_refs": {
+      "items": {
+        "$ref": "#/$defs/Evidence"
+      },
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "recommendations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Recommendations",
+      "type": "array"
+    },
+    "reproduction_ref": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reproduction Ref"
+    }
+  },
+  "required": [
+    "code",
+    "severity",
+    "status",
+    "component",
+    "message"
+  ],
+  "title": "Finding",
+  "type": "object"
+}

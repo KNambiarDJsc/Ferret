@@ -1,0 +1,42 @@
+name: ferret-sarif
+
+# Example workflow for using Ferret in a *training* repository's CI: runs static contract
+# checks against a ferret.yaml and uploads results as SARIF for inline PR annotations via
+# GitHub code scanning. Copy this file into your own repo and adjust the `ferret check`
+# invocation for your project. See docs/ci-github-actions.md.
+#
+# Offline by default: this workflow does not upload your dataset or model, only the finding
+# codes/messages/observations Ferret produces (see docs/privacy.md).
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  ferret-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Ferret
+        run: pip install ferret-verify
+
+      - name: Run Ferret checks
+        run: ferret check ./ferret.yaml --format sarif --output ferret.sarif --offline
+        continue-on-error: true # upload the SARIF even when checks report findings (exit 1/2)
+
+      - name: Upload SARIF to code scanning
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ferret.sarif
+
+      - name: Fail the build on blocking findings
+        run: ferret check ./ferret.yaml --format json --output ferret-report.json --offline

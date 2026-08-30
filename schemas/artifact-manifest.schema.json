@@ -1,0 +1,111 @@
+{
+  "description": "Machine-readable summary of a checkpoint/adapter/export directory.\n\nWritten as `ferret-manifest.json` by `ferret manifest`.",
+  "properties": {
+    "schema_version": {
+      "default": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "path": {
+      "title": "Path",
+      "type": "string"
+    },
+    "kind": {
+      "default": "unknown",
+      "enum": [
+        "checkpoint",
+        "adapter",
+        "merged",
+        "export",
+        "unknown"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "files": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Files",
+      "type": "array"
+    },
+    "tensor_count": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tensor Count"
+    },
+    "total_parameters": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Total Parameters"
+    },
+    "shard_count": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Shard Count"
+    },
+    "missing_shards": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Missing Shards",
+      "type": "array"
+    },
+    "duplicate_keys": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Duplicate Keys",
+      "type": "array"
+    },
+    "dtypes": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Dtypes",
+      "type": "object"
+    },
+    "sha256": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sha256"
+    },
+    "generated_at": {
+      "title": "Generated At",
+      "type": "number"
+    }
+  },
+  "required": [
+    "path"
+  ],
+  "title": "ArtifactManifest",
+  "type": "object"
+}

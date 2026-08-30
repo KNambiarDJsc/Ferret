@@ -1,3 +1,7 @@
+# Ferret run output (reports, event logs, generated manifests)
+.ferret/
+ferret-manifest.json
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

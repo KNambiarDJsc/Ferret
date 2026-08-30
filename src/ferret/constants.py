@@ -1,0 +1,112 @@
+"""Stable identifiers used across Ferret: severities, statuses, finding codes, exit codes.
+
+These strings are part of Ferret's public contract (JSON/SARIF consumers key off them).
+Do not rename an existing code; add a new one instead.
+"""
+
+from __future__ import annotations
+
+SCHEMA_VERSION = "0.1.0"
+
+
+class Severity:
+    CRITICAL = "critical"
+    ERROR = "error"
+    WARNING = "warning"
+    INFO = "info"
+
+    ORDER = (CRITICAL, ERROR, WARNING, INFO)
+
+
+class Status:
+    PASSED = "passed"
+    FAILED = "failed"
+    WARNED = "warned"
+    SKIPPED = "skipped"
+    UNSUPPORTED = "unsupported"
+    ERRORED = "errored"
+
+
+class ComparisonStatus:
+    EXACT = "EXACT"
+    NUMERICALLY_EQUIVALENT = "NUMERICALLY_EQUIVALENT"
+    SEMANTICALLY_DIVERGENT = "SEMANTICALLY_DIVERGENT"
+    NOT_COMPARABLE = "NOT_COMPARABLE"
+
+
+class ExitCode:
+    OK = 0
+    WARNING_ONLY = 1
+    BLOCKING_FAILURE = 2
+    INVALID_INPUT = 3
+    UNSUPPORTED = 4
+    INTERNAL_ERROR = 5
+
+
+# Finding codes. Grouped by component for readability; the flat namespace is what's authoritative.
+class FindingCode:
+    # supervision / dataset / tokenizer
+    ZERO_EFFECTIVE_SUPERVISION = "ZERO_EFFECTIVE_SUPERVISION"
+    SUSPICIOUS_SUPERVISION_RATIO = "SUSPICIOUS_SUPERVISION_RATIO"
+    TRUNCATION_RISK = "TRUNCATION_RISK"
+    TOKENIZER_MODEL_MISMATCH = "TOKENIZER_MODEL_MISMATCH"
+    SPECIAL_TOKEN_MISMATCH = "SPECIAL_TOKEN_MISMATCH"
+    CHAT_TEMPLATE_MISMATCH = "CHAT_TEMPLATE_MISMATCH"
+    INPUT_LABEL_SHAPE_MISMATCH = "INPUT_LABEL_SHAPE_MISMATCH"
+
+    # model / adapter / optimizer
+    ADAPTER_NOT_ATTACHED = "ADAPTER_NOT_ATTACHED"
+    UNEXPECTED_TRAINABLE_PARAMETER = "UNEXPECTED_TRAINABLE_PARAMETER"
+    FROZEN_PARAMETER_CHANGED = "FROZEN_PARAMETER_CHANGED"
+    NO_GRADIENT = "NO_GRADIENT"
+    NONFINITE_GRADIENT = "NONFINITE_GRADIENT"
+    NO_PARAMETER_UPDATE = "NO_PARAMETER_UPDATE"
+    NAN_LOSS = "NAN_LOSS"
+    INF_LOSS = "INF_LOSS"
+    SKIPPED_OPTIMIZER_STEP = "SKIPPED_OPTIMIZER_STEP"
+    LOSS_NOT_IMPROVING = "LOSS_NOT_IMPROVING"
+
+    # artifacts
+    CHECKPOINT_RELOAD_DIVERGENCE = "CHECKPOINT_RELOAD_DIVERGENCE"
+    RESUME_TRAJECTORY_DIVERGENCE = "RESUME_TRAJECTORY_DIVERGENCE"
+    MISSING_SHARD = "MISSING_SHARD"
+    DUPLICATE_SHARD = "DUPLICATE_SHARD"
+    MALFORMED_ARTIFACT = "MALFORMED_ARTIFACT"
+    ADAPTER_MERGE_DIVERGENCE = "ADAPTER_MERGE_DIVERGENCE"
+    QUANTIZATION_DIVERGENCE = "QUANTIZATION_DIVERGENCE"
+    REFERENCE_KERNEL_DIVERGENCE = "REFERENCE_KERNEL_DIVERGENCE"
+
+    UNSUPPORTED_OPERATION = "UNSUPPORTED_OPERATION"
+
+
+# Default severities per code — checks may override with context-specific reasoning.
+DEFAULT_SEVERITY = {
+    FindingCode.ZERO_EFFECTIVE_SUPERVISION: Severity.CRITICAL,
+    FindingCode.SUSPICIOUS_SUPERVISION_RATIO: Severity.WARNING,
+    FindingCode.TRUNCATION_RISK: Severity.WARNING,
+    FindingCode.TOKENIZER_MODEL_MISMATCH: Severity.ERROR,
+    FindingCode.SPECIAL_TOKEN_MISMATCH: Severity.WARNING,
+    FindingCode.CHAT_TEMPLATE_MISMATCH: Severity.WARNING,
+    FindingCode.INPUT_LABEL_SHAPE_MISMATCH: Severity.CRITICAL,
+    FindingCode.ADAPTER_NOT_ATTACHED: Severity.CRITICAL,
+    FindingCode.UNEXPECTED_TRAINABLE_PARAMETER: Severity.ERROR,
+    FindingCode.FROZEN_PARAMETER_CHANGED: Severity.CRITICAL,
+    FindingCode.NO_GRADIENT: Severity.CRITICAL,
+    FindingCode.NONFINITE_GRADIENT: Severity.CRITICAL,
+    FindingCode.NO_PARAMETER_UPDATE: Severity.CRITICAL,
+    FindingCode.NAN_LOSS: Severity.CRITICAL,
+    FindingCode.INF_LOSS: Severity.CRITICAL,
+    FindingCode.SKIPPED_OPTIMIZER_STEP: Severity.WARNING,
+    FindingCode.LOSS_NOT_IMPROVING: Severity.WARNING,
+    FindingCode.CHECKPOINT_RELOAD_DIVERGENCE: Severity.CRITICAL,
+    FindingCode.RESUME_TRAJECTORY_DIVERGENCE: Severity.ERROR,
+    FindingCode.MISSING_SHARD: Severity.CRITICAL,
+    FindingCode.DUPLICATE_SHARD: Severity.ERROR,
+    FindingCode.MALFORMED_ARTIFACT: Severity.CRITICAL,
+    FindingCode.ADAPTER_MERGE_DIVERGENCE: Severity.ERROR,
+    FindingCode.QUANTIZATION_DIVERGENCE: Severity.WARNING,
+    FindingCode.REFERENCE_KERNEL_DIVERGENCE: Severity.ERROR,
+    FindingCode.UNSUPPORTED_OPERATION: Severity.INFO,
+}
+
+DEFAULT_IGNORED_LABEL_ID = -100

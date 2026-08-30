@@ -1,0 +1,34 @@
+name: compatibility
+
+# Runs the full test suite against the declared support matrix (docs/compatibility.md).
+# Separate from tests.yml so a matrix failure here doesn't block every PR — it's a signal to
+# tighten or loosen the declared ranges in pyproject.toml, backed by evidence either way.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # weekly, Monday 06:00 UTC
+  workflow_dispatch: {}
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+        torch-version: ["2.3.*", "2.4.*", "2.5.*"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install Ferret with a pinned torch version
+        run: |
+          pip install -e ".[dev]"
+          pip install "torch==${{ matrix.torch-version }}"
+
+      - name: Test
+        run: pytest -q
